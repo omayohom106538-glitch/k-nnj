@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Clock App</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00ffe1">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>⏰</text></svg>">
+<style>
+:root{--bg:#0b0f1a;--card:rgba(255,255,255,.08);--text:#fff;--accent:#00ffe1;--shadow:rgba(0,0,0,.6);}
+.light{--bg:#f2f4f8;--card:#fff;--text:#111;--accent:#007bff;--shadow:rgba(0,0,0,.15);}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;justify-content:center;align-items:center;background:var(--bg);color:var(--text);font-family:"Segoe UI",sans-serif;transition:.4s;overflow:hidden;}
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;justify-content:center;align-items:center;font-size:48px;font-weight:700;z-index:999;animation:fadeOut 1s 2s forwards;}
+@keyframes fadeOut{to{opacity:0;visibility:hidden;}}
+.app{width:360px;height:640px;background:var(--card);border-radius:32px;box-shadow:0 30px 60px var(--shadow);backdrop-filter:blur(14px);padding:20px;display:flex;flex-direction:column;position:relative;}
+.header{display:flex;justify-content:space-between;align-items:center}
+.mode-btn{font-size:22px;cursor:pointer}
+.tabs{display:flex;justify-content:space-around;margin:15px 0;}
+.tabs button{flex:1;border:none;background:none;color:var(--text);padding:8px;font-size:14px;opacity:.6;cursor:pointer;transition:.3s;}
+.tabs .active{opacity:1;color:var(--accent);font-weight:600}
+.section{display:none;animation:slide .4s}
+.section.active{display:block}
+@keyframes slide{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+.time{text-align:center;font-size:52px;font-weight:700;color:var(--accent)}
+.date{text-align:center;font-size:14px;opacity:.7}
+.analog{margin:25px auto;width:200px;height:200px;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.1),rgba(0,0,0,.3));box-shadow:inset 6px 6px 12px rgba(0,0,0,.6),inset -6px -6px 12px rgba(255,255,255,.05);position:relative;transition:.4s;}
+.hand{position:absolute;top:50%;left:50%;transform-origin:0;background:var(--text);transition:all .3s ease;}
+.hour{width:30%;height:5px;border-radius:4px}
+.minute{width:40%;height:4px;border-radius:4px}
+.second{width:45%;height:2px;background:var(--accent);border-radius:2px}
+.center{width:12px;height:12px;border-radius:50%;background:var(--accent);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.alarm-list{margin-top:10px}
+.alarm-item{display:flex;justify-content:space-between;padding:8px;border-radius:12px;background:rgba(0,0,0,.2);margin-bottom:6px;transition:.3s;}
+.alarm-item:hover{background:rgba(0,0,0,.35);}
+button.main{width:100%;padding:12px;border:none;border-radius:16px;background:var(--accent);font-size:16px;font-weight:600;cursor:pointer;transition:.3s;}
+button.main:hover{opacity:.8}
+.counter{text-align:center;font-size:40px;margin:20px 0;color:var(--accent)}
+.controls{display:flex;gap:10px}
+.controls button{flex:1;padding:10px;border-radius:14px;border:none;cursor:pointer;transition:.3s}
+.controls button:hover{opacity:.8}
+.panel{position:fixed;bottom:-100%;left:50%;transform:translateX(-50%);width:360px;background:var(--card);border-radius:24px 24px 0 0;padding:20px;transition:.4s;box-shadow:0 -10px 30px var(--shadow);}
+.panel.active{bottom:0}
+.panel .controls button:first-child{background:red;color:#fff}
+.panel .controls button:last-child{background:orange}
+.footer{margin-top:auto;text-align:center;font-size:12px;opacity:.5}
+.sleep-btn{margin:5px 0;padding:10px;border-radius:14px;border:none;width:100%;background:var(--accent);color:#000;font-weight:600;cursor:pointer;transition:.3s;}
+.sleep-btn:hover{opacity:.8}
+#alarmLogPanel{display:none;position:fixed;bottom:0;left:0;width:100%;height:250px;background:var(--card);overflow:auto;padding:10px;}
+</style>
+</head>
+<body>
+
+<div id="splash">⏰ Smart Clock</div>
+
+<div class="app">
+
+<div class="header">
+<h3>Smart Clock</h3>
+<div class="mode-btn" onclick="toggleMode()">🌙</div>
+</div>
+
+<div class="tabs">
+<button class="active" onclick="show('clock')">Clock</button>
+<button onclick="show('alarm')">Alarm</button>
+<button onclick="show('stopwatch')">Stopwatch</button>
+<button onclick="show('timer')">Timer</button>
+</div>
+
+<!-- CLOCK -->
+<div class="section active" id="clock">
+<div class="time" id="time">00:00</div>
+<div class="date" id="date">---</div>
+<div class="analog">
+<div class="hand hour" id="h"></div>
+<div class="hand minute" id="m"></div>
+<div class="hand second" id="s"></div>
+<div class="center"></div>
+</div>
+</div>
+
+<!-- ALARM -->
+<div class="section" id="alarm">
+<input type="time" id="alarmTime">
+<select id="alarmTone">
+<option value="qqq.mp3">نغمة قطة</option>
+<option value="nnn.mp3">نغمة عادي</option>
+<option value="kkk.mp3">نغمة قوي</option>
+</select>
+<button class="main" onclick="addAlarm()">إضافة منبّه</button>
+<div class="alarm-list" id="alarms"></div>
+<button class="sleep-btn" onclick="toggleSleepMode()">🌙 وضع النوم</button>
+<button class="sleep-btn" onclick="showAlarmLog()">📊 سجل المنبّهات</button>
+</div>
+
+<!-- STOPWATCH -->
+<div class="section" id="stopwatch">
+<div class="counter" id="sw">00:00:00</div>
+<div class="controls">
+<button onclick="swStart()">Start</button>
+<button onclick="swReset()">Reset</button>
+</div>
+</div>
+
+<!-- TIMER -->
+<div class="section" id="timer">
+<input type="number" id="timerInput" placeholder="Seconds">
+<div class="counter" id="tm">00:00</div>
+<div class="controls">
+<button onclick="tmStart()">Start</button>
+<button onclick="tmReset()">Reset</button>
+</div>
+</div>
+
+<div class="footer">Full Mobile Clock App</div>
+</div>
+
+<!-- Alarm Panel -->
+<div class="panel" id="panel">
+<h3 style="text-align:center">⏰ Alarm</h3>
+<div class="controls">
+<button onclick="stopAlarm()">إيقاف</button>
+<button onclick="snooze()">غفوة 5 دقائق</button>
+</div>
+</div>
+
+<!-- سجل المنبّهات -->
+<div id="alarmLogPanel">
+<h3>سجل المنبّهات</h3>
+<ul id="alarmLogList"></ul>
+<button onclick="document.getElementById('alarmLogPanel').style.display='none'">إغلاق</button>
+</div>
+
+<audio id="sound" loop></audio>
+
+<script>
+/* ===== Tabs ===== */
+function show(id){document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));document.getElementById(id).classList.add("active");document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));event.target.classList.add("active");}
+
+/* ===== Clock ===== */
+setInterval(()=>{
+const d=new Date();
+time.innerText=`${String(d.getHours()).padStart(2,0)}:${String(d.getMinutes()).padStart(2,0)}`;
+date.innerText=d.toLocaleDateString("ar-IQ",{weekday:"long",day:"numeric",month:"long"});
+s.style.transform=`rotate(${d.getSeconds()*6}deg)`;
+m.style.transform=`rotate(${d.getMinutes()*6}deg)`;
+h.style.transform=`rotate(${(d.getHours()%12)*30}deg)`;
+checkAlarm();
+},1000);
+
+/* ===== Dark Mode ===== */
+function toggleMode(){document.body.classList.toggle("light");saveSettings();}
+if(localStorage.getItem("mode")==="light") document.body.classList.add("light");
+
+/* ===== Sleep Mode ===== */
+let sleepModeActive = false;
+function enableSleepMode(){sleepModeActive=true;document.body.style.filter="brightness(20%)";}
+function disableSleepMode(){sleepModeActive=false;document.body.style.filter="brightness(100%)";}
+function toggleSleepMode(){sleepModeActive?disableSleepMode():enableSleepMode();saveSettings();}
+if(localStorage.getItem("sleepMode")==="true") enableSleepMode();
+
+/* ===== Alarms ===== */
+let alarms=JSON.parse(localStorage.getItem("alarms")||"[]");
+let alarmLog=JSON.parse(localStorage.getItem("alarmLog")||"[]");
+const alarmsEl=document.getElementById("alarms");
+const sound=document.getElementById("sound");
+const toneSelect=document.getElementById("alarmTone");
+const panel=document.getElementById("panel");
+toneSelect.addEventListener("change",()=>{sound.src=toneSelect.value;saveSettings();});
+function saveSettings(){
+localStorage.setItem("mode",document.body.classList.contains("light")?"light":"dark");
+localStorage.setItem("sleepMode",sleepModeActive?"true":"false");
+localStorage.setItem("alarms",JSON.stringify(alarms));
+localStorage.setItem("selectedTone",toneSelect.value);
+localStorage.setItem("alarmLog",JSON.stringify(alarmLog));
+}
+function render(){alarmsEl.innerHTML="";alarms.forEach((a,i)=>{alarmsEl.innerHTML+=`<div class="alarm-item">${a}<span onclick="del(${i})">❌</span></div>`});saveSettings();}
+function addAlarm(){const t=document.getElementById("alarmTime").value;if(!t)return alert("اختر وقت المنبّه");alarms.push(t);render();}
+function del(i){alarms.splice(i,1);render();}
+function logAlarm(time,tone){alarmLog.push({time:time,tone:tone,date:new Date().toLocaleString()});saveSettings();}
+function showAlarmLog(){const list=document.getElementById("alarmLogList");list.innerHTML="";alarmLog.forEach(a=>{const li=document.createElement("li");li.textContent=`[${a.date}] - ${a.time} - ${a.tone}`;list.appendChild(li);});document.getElementById("alarmLogPanel").style.display="block";}
+function checkAlarm(){const now=time.innerText;if(alarms.includes(now)){sound.volume=0;sound.src=toneSelect.value;sound.play();let vol=0;const fade=setInterval(()=>{if(vol<1){vol+=0.05;sound.volume=vol}else clearInterval(fade)},300);if(navigator.vibrate)navigator.vibrate([500,300,500,300,500]);panel.classList.add("active");logAlarm(now,toneSelect.value);}}
+function stopAlarm(){sound.pause();panel.classList.remove("active");}
+function snooze(){stopAlarm();const d=new Date();d.setMinutes(d.getMinutes()+5);alarms.push(`${String(d.getHours()).padStart(2,0)}:${String(d.getMinutes()).padStart(2,0)}`);render();}
+
+/* ===== Stopwatch ===== */
+let swInt,swT=0;
+function swStart(){if(swInt)return;swInt=setInterval(()=>{swT++;sw.innerText=new Date(swT*1000).toISOString().substr(11,8);},1000);}
+function swReset(){clearInterval(swInt);swInt=null;swT=0;sw.innerText="00:00:00";}
+
+/* ===== Timer ===== */
+let tmInt,tmT=0;
+function tmStart(){tmT=timerInput.value;tmInt=setInterval(()=>{tmT--;tm.innerText=`00:${String(tmT).padStart(2,0)}`;if(tmT<=0){clearInterval(tmInt);sound.volume=1;sound.src=toneSelect.value;sound.play();if(navigator.vibrate)navigator.vibrate([500,300,500]);logAlarm("Timer Ended",toneSelect.value);}},1000);}
+function tmReset(){clearInterval(tmInt);tm.innerText="00:00";}
+
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js")
+      .then(() => console.log("Service Worker Registered"))
+      .catch(err => console.log("SW failed:", err));
+  });
+}
+</script>
+
+</body>
+</html>

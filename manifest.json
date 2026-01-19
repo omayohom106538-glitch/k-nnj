@@ -1,0 +1,83 @@
+{
+  "name": "Smart Clock",
+  "short_name": "Clock",
+  "description": "تطبيق ساعة ذكي يعمل بدون إنترنت ويحتوي على ساعة رقمية، منبّه، مؤقت، وستوب ووتش.",
+  "id": "/index.html",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "orientation": "portrait",
+  "background_color": "#0b0f1a",
+  "theme_color": "#00ffe1",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["productivity", "utilities"],
+  "screenshots": [
+    {
+      "src": "screenshot1.png",
+      "sizes": "1080x1920",
+      "type": "image/png"
+    }
+  ],
+  "icons": [
+    {
+      "src": "192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "المنبّه",
+      "short_name": "Alarm",
+      "description": "فتح صفحة المنبّه",
+      "url": "index.html#alarm",
+      "icons": [
+        {
+          "src": "192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "index.html",
+    "method": "GET",
+    "params": {
+      "text": "text"
+    }
+  },
+  "launch_handler": {
+    "client_mode": "navigate-existing"
+  },
+  "prefer_related_applications": false,
+  "protocol_handlers": [
+    {
+      "protocol": "web+clock",
+      "url": "index.html"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "view",
+      "accept": {
+        "audio/*": [".mp3"]
+      }
+    }
+  ],
+  "widgets": [],
+  "edge_side_panel": {
+    "preferred_width": 360
+  },
+  "note_taking": {
+    "new_note_url": "index.html#notes"
+  }
+}
